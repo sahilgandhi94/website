@@ -33,9 +33,7 @@
   --serif:'Newsreader',Georgia,serif;
   --sans:'Plex Sans',-apple-system,'Helvetica Neue',sans-serif;
   --mono:'Plex Mono',ui-monospace,Menlo,monospace;
-  --h1:65px; --h1w:500; --h1ls:-.021em; --byline:20.5px;
 }
-
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{background:var(--paper);color:var(--ink);font-family:var(--sans);
@@ -43,17 +41,17 @@ body{background:var(--paper);color:var(--ink);font-family:var(--sans);
 #fig{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 main{position:relative;z-index:1;max-width:612px;
   margin-left:auto;margin-right:auto;padding:104px 0 56px}
-h1{font-family:var(--serif);font-size:var(--h1);font-weight:var(--h1w);
-  letter-spacing:var(--h1ls);line-height:1.02;margin:0}
-.byline{font-family:var(--serif);font-style:italic;font-size:var(--byline);
-  opacity:.78;margin:18px 0 0;line-height:1.4}
+h1{font-family:var(--serif);font-size:65px;font-weight:500;
+  letter-spacing:-.021em;line-height:1.02;margin:0}
+.byline{font-family:var(--serif);font-style:italic;font-size:20.5px;
+  opacity:.84;margin:18px 0 0;line-height:1.4}
 .rule{height:1px;background:var(--ink);opacity:.15;margin:44px 0 16px}
-.k{font-size:10.5px;letter-spacing:.19em;text-transform:uppercase;opacity:.52;font-weight:500;margin:0 0 6px}
+.k{font-size:10.5px;letter-spacing:.19em;text-transform:uppercase;opacity:.66;font-weight:500;margin:0 0 6px}
 .row{display:flex;justify-content:space-between;gap:28px;font-size:14.5px;line-height:1.65;padding:9px 0}
 .row .t{max-width:500px}
 .row b{font-weight:600}
-.d{opacity:.66}
-.y{font-family:var(--mono);font-size:12px;opacity:.5;white-space:nowrap;padding-top:4px;font-variant-numeric:tabular-nums}
+.d{opacity:.76}
+.y{font-family:var(--mono);font-size:12px;opacity:.68;white-space:nowrap;padding-top:4px;font-variant-numeric:tabular-nums}
 .y.now{color:var(--brass);opacity:1}
 .links{font-size:13.5px;margin-top:38px;display:flex;gap:26px}
 .links a{color:inherit;text-decoration:underline;text-underline-offset:3px;
@@ -62,17 +60,19 @@ h1{font-family:var(--serif);font-size:var(--h1);font-weight:var(--h1w);
 .row a{color:inherit;text-decoration:underline;text-underline-offset:3px;
   text-decoration-color:rgba(44,76,110,.22);text-decoration-thickness:1px}
 .row a:hover{text-decoration-color:var(--brass);color:#2C4C6E}
-.venue{font-family:var(--mono);font-size:11.5px;opacity:.55;white-space:nowrap;padding-top:4px;text-align:right}
+.venue{font-family:var(--mono);font-size:11.5px;opacity:.68;white-space:nowrap;padding-top:4px;text-align:right}
 footer{display:flex;justify-content:space-between;font-family:var(--mono);
-  font-size:10.5px;opacity:.44;margin-top:64px}
+  font-size:10.5px;opacity:.60;margin-top:64px}
 
 @media (max-width:640px){
-  main{margin-left:0;padding:52px 24px 36px;max-width:none}
+  /* recomposed, not shrunk: a real header band of terrain above the name,
+     quiet water through the copy, archipelago tips along the foot */
+  main{margin-left:0;padding:104px 24px 30px;max-width:none}
   h1{font-size:46px}
-  .byline{font-size:18px}
-  .rule{margin:28px 0 11px}
-  .row{font-size:14px;gap:16px}
-  footer{margin-top:36px}.links{margin-top:28px}.row{padding:7px 0}
+  .byline{font-size:18px;margin-top:12px}
+  .rule{margin:20px 0 9px}
+  .row{font-size:14px;gap:16px;padding:6px 0}
+  footer{margin-top:24px}.links{margin-top:20px}
 }
 </style>
 </head>
@@ -102,192 +102,457 @@ footer{display:flex;justify-content:space-between;font-family:var(--mono);
     <a href="https://github.com/sahilgandhi94">GitHub</a>
   </nav>
 
-  <footer><span>sahilgandhi.me</span><span>fig. 1 — convergence</span></footer>
+  <footer><span>sahilgandhi.me</span><span>fig. 1 — embedding density</span></footer>
 </main>
 
 <script>
 (function(){
 'use strict';
-var centered = true;
+/* =====================================================================
+   fig. 1 — embedding density
 
+   A kernel-density estimate over a synthetic embedding, drawn the way a
+   chart draws water. There is no hub and nothing radiates: the points are
+   simply where they are, and the contours are what the density does.
+
+   The composition is one diagonal of quiet water. A continent is cropped
+   by the top and right edges, a peninsula of it reaching in over the
+   name; a low saddle joins it, at the outermost contour only, to an
+   island off the east margin; a second, smaller landmass is cropped at
+   the south-west and an archipelago breaks the bottom edge. The
+   north-west is left as open sea on purpose — four dressed corners would
+   be wallpaper. The text column sits in the valley between the masses,
+   which is why no contour has to be masked out from behind it.
+
+   On load the bandwidth is far too wide, so only the broadest shoreline
+   exists. Over about five seconds h comes down to its working value:
+   peaks rise, inlets and islands resolve, the saddle separates. Then it
+   stops. Once, a query lands in the east island and that basin — only
+   that basin — takes the brass.
+   ===================================================================== */
+
+var q = new URLSearchParams(location.search);
 var c = document.getElementById('fig'), x = c.getContext('2d');
 var content = document.getElementById('content');
-var INK = '98,124,152', ACC = '158,130,94';   // muted steel blue, brass
-var W=0,H=0,mx=-9999,my=-9999,t=0,last=performance.now();
-var traj=[],pts=[],clusters=[],threads=[],marks={};
-var qx=0,qy=0,vx=0,vy=0,textRight=0,textLeft=0,mobile=false,running=true;
-var stageX=0,stageW=0; /* centered: composition caps at 1600px, extra width is paper */
-var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+var STEEL='84,110,138', DEEP='46,70,98', BRASS='154,127,87', PAPER='#F8F7F4';
+var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || q.get('still');
+var W=0,H=0,DPR=1,mobile=false,modes=[],dots=[],query=null,labels=[],soundings=[];
+var STEP=6,PAD=54,GX=0,GY=0,field=null,finalField=null;
+var start=null,done=false;
 
-/* seeded RNG: the composition is tuned, not re-rolled on every load */
+/* contour levels. Roughly geometric, so spacing opens out in the
+   shallows and closes up on the steep faces the way a real chart does.
+   0 = shoreline, INDEX = the heavier every-fourth line. */
+var LEVELS=[.070,.110,.160,.220,.290,.370,.460,.560,.670,.790,.920,1.060,1.210,1.370,1.540];
+var INDEX={4:1,8:1,12:1};
+/* hypsometric wash, banded rather than airbrushed */
+var BANDS=[[.070,.044],[.220,.074],[.460,.102],[.790,.130]];
+
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;var z=Math.imul(a^a>>>15,1|a);
   z=z+Math.imul(z^z>>>7,61|z)^z;return((z^z>>>14)>>>0)/4294967296}}
-var rnd = mulberry(20261228);
-function R(a,b){return a+rnd()*(b-a)}
-function smooth(s,p){return Math.sin(s+p)*.62+Math.sin(s*1.73+p*2.1)*.38}
+
+/* ---- the modes -------------------------------------------------------
+   Hand-placed in a 1440x1000 reference frame, then anchored to whichever
+   edge they belong to, so the masses stay cropped by the edges at any
+   window size instead of drifting into the column.
+   [x, y, sigmaX, sigmaY, rotation, weight]
+   Multi-scale on purpose: a few broad modes carry the landmasses, medium
+   ones make peninsulas and bays, small tight ones are the actual clusters
+   that give the coast its crenellation and the interior its separate
+   summits. One smooth blob per mass is the SaaS-topo tell.              */
+var DESKTOP=[
+  /* NE continent — broad body, cropped top + right */
+  [1365,  -55, 200,146, -.18, .47],
+  [1205,   15, 146,108, -.30, .41],
+  [1305,  150, 132,110,  .22, .40],
+  [1475,  190, 144,142,  .10, .44],
+  [1448,  322,  88, 92,  .30, .25],
+  /* peninsula reaching in over the name, and the bay under it */
+  [1095,   72,  90, 56, -.42, .32],
+  [ 985,   22,  60, 38, -.25, .19],
+  [ 902,  -22,  42, 32,  .00, .11],
+  [1162,  178,  52, 42,  .55, .17],
+  [1244,  266,  58, 49,  .35, .18],
+  [1348,  322,  50, 54,  .00, .15],
+  /* interior summits — tight, unequal, offset from each other so the
+     inside nests irregularly instead of echoing the coastline */
+  [1272,   92,  39, 30, -.35, .36],
+  [1232,  132,  24, 19,  .40, .17],
+  [1336,   52,  28, 22,  .00, .19],
+  [1408,  238,  35, 38,  .20, .30],
+  [1368,  272,  20, 17, -.30, .12],
+  [1152,  152,  27, 21,  .60, .20],
+  [1358,  -12,  34, 28,  .00, .16],
+  [1062,   58,  23, 18, -.40, .13],
+  [1196,   36,  20, 16,  .20, .11],
+  /* east island. The saddle between it and the continent sits just above
+     the shoreline level and below the next one, at the edge only — so the
+     outermost contour joins them and every other line keeps them apart */
+  [1352,  606,  78, 92,  .14, .40],
+  [1276,  688,  44, 38, -.50, .20],
+  [1412,  716,  52, 44,  .30, .20],
+  [1326,  586,  33, 29,  .10, .28],
+  [1362,  556,  19, 16, -.40, .12],
+  [1396,  664,  23, 21,  .00, .13],
+  [1246,  616,  21, 17, -.70, .10],
+  /* SW landmass — smaller, lower, cropped corner + a spit up the west */
+  [ -60, 1050, 178,144,  .22, .47],
+  [ 112,  976, 122,100,  .10, .41],
+  [  30,  852,  86, 90, -.15, .32],
+  [ 192,  908,  68, 54,  .45, .23],
+  [ -20,  726,  52, 68,  .10, .17],
+  [  40,  656,  30, 36, -.20, .095],
+  [  92,  932,  40, 33,  .30, .27],
+  [ 138,  900,  22, 18, -.20, .12],
+  [ 228,  998,  48, 38,  .00, .20],
+  [  62,  812,  26, 30,  .00, .13],
+  /* bottom archipelago — real water between them, heights unequal,
+     and the largest gap where the column's valley reaches the edge */
+  [ 596,  994,  48, 36, -.20, .24],
+  [ 630,  972,  24, 18,  .30, .13],
+  [ 554,  980,  18, 14,  .00, .08],
+  [ 854, 1008,  56, 40,  .14, .26],
+  [ 890,  986,  26, 20, -.30, .12],
+  [1098,  996,  33, 26,  .35, .16],
+  [1126,  978,  16, 13,  .00, .08],
+  /* one lonely islet in the NW sea, built from four clusters so it has a
+     coast rather than an outline, and a speck. That is all. */
+  [ 158,  182,  36, 23, -.50, .145],
+  [ 202,  148,  24, 17, -.20, .125],
+  [ 130,  158,  19, 14,  .30, .09],
+  [ 208,  184,  16, 12,  .10, .085],
+  [ 180,  166,  15, 12, -.40, .095],
+  [ 292,   90,  17, 13,  .30, .085],
+  [ 310,   80,  11,  9,  .00, .06],
+  /* a shoal in the SE water, barely breaking the surface */
+  [1252,  878,  36, 26,  .40, .125],
+  [1284,  858,  20, 15, -.10, .09],
+  [1224,  856,  15, 12,  .20, .07],
+  [1348,  932,  20, 15,  .00, .08],
+  [1368,  918,  12, 10,  .30, .055]
+];
+/* phone, 390x844: land across the top with a coast that dips and a bay
+   over the name, a spit down the east edge past the byline, then nothing
+   but water until the archipelago at the foot */
+var PHONE=[
+  [ 406,  -64, 112, 72, -.20, .52],
+  [ 296,  -42,  82, 58, -.35, .44],
+  [ 362,    8,  64, 47,  .25, .31],
+  [ 184,  -72,  80, 50,  .10, .32],
+  [  56,  -56,  70, 46, -.15, .29],
+  [ -34,   -6,  56, 50,  .30, .22],
+  [ 116,  -12,  38, 27, -.45, .16],
+  [ 240,   -6,  35, 25,  .50, .15],
+  [ 324,  -14,  29, 22, -.30, .26],
+  [ 292,   18,  18, 14,  .20, .11],
+  [ 402,   60,  34, 45,  .12, .17],
+  [ 412,  150,  27, 44,  .00, .13],
+  [  30,   16,  22, 18,  .00, .14],
+  [  72,  -20,  16, 13, -.30, .10],
+  /* foot: archipelago below the footer, water between the islands */
+  [ -28,  892,  88, 60,  .20, .42],
+  [  66,  872,  58, 44,  .10, .32],
+  [  48,  850,  26, 20,  .30, .17],
+  [ 198,  876,  44, 34, -.20, .23],
+  [ 226,  860,  20, 16,  .20, .11],
+  [ 398,  896,  64, 48, -.15, .29],
+  [ 348,  864,  22, 17,  .00, .12]
+];
+
+function anchor(m,refW,refH,k){
+  var px=m[0], py=m[1];
+  /* belong to an edge, not to a proportion of the window */
+  var ax = px>refW/2 ? W-(refW-px)*k : px*k;
+  var ay = py>refH/2 ? H-(refH-py)   : py;
+  var s  = .68+.32*k;
+  return {x:ax,y:ay,sx:m[2]*s,sy:m[3]*(mobile?1:.82+.18*k),r:m[4],a:m[5],
+          cos:Math.cos(m[4]),sin:Math.sin(m[4])};
+}
 
 function build(){
-  rnd = mulberry(20261228);
-  mobile = W < 640;
-  var n = mobile ? 10 : 14, i;
-  traj = [];
-  for (i=0;i<n;i++) traj.push({
-    a:(i/n)*6.2832 + R(-.13,.13), rad:mobile?R(130,250):centered?R(150,275):R(240,450),
-    swirl:(centered?R(.18,.45):R(.35,.78))*(i%2?1:-1), k:R(1.7,2.6), o:mobile?R(.34,.48):R(.24,.36),
-    acc:i%5===0, ph:R(0,1), sp:R(.00030,.00058), dot:i%2===0});
-  var spec = mobile
-    ? [[.92,.06,72,26],[1.02,.48,64,18],[.93,.95,78,22]]
-    : centered
-    ? [[.92,.10,92,38],[.97,.54,72,24],[.91,.91,100,36],[.08,.13,84,30],[.05,.55,66,20],[.09,.89,88,30]]
-    : [[.90,.11,116,46],[1.02,.44,92,32],[.89,.90,122,44],[.71,.78,58,18],[.68,.14,54,17],[.79,.62,48,15]];
-  clusters = spec.map(function(s){return {hx:stageX+s[0]*stageW,hy:s[1]*H,rad:s[2],n:s[3],p:R(0,6.28)}});
-  pts = [];
-  clusters.forEach(function(cn,ci){
-    var tries=0, placed=0;
-    while (placed<cn.n && tries++<1600){
-      var a=R(0,6.2832), d=Math.pow(Math.abs(R(0,1)+R(0,1)-1),1.18)*cn.rad;
-      var ox=Math.cos(a)*d, oy=Math.sin(a)*d*.8, bad=false;
-      for (var j=0;j<pts.length;j++)
-        if (pts[j].ci===ci && Math.hypot(pts[j].ox-ox,pts[j].oy-oy)<11){bad=true;break}
-      if (bad) continue;
-      pts.push({ci:ci,ox:ox,oy:oy,p:R(0,6.28),r:R(1.1,2.0),x:cn.hx+ox,y:cn.hy+oy,id:pts.length});
-      placed++;
+  mobile = W<640;
+  /* narrow windows have less margin to spend, so the masses pull back
+     toward their edges rather than walking over the column */
+  var k = mobile?1:Math.max(.42,Math.min(1,(W-640)/800));
+  var src = mobile?PHONE:DESKTOP, rw=mobile?390:1440, rh=mobile?844:1000;
+  modes = src.map(function(m){return anchor(m,rw,rh,k)});
+  STEP = mobile?5:6;
+  GX = Math.ceil((W+2*PAD)/STEP)+1;
+  GY = Math.ceil((H+2*PAD)/STEP)+1;
+  query = mobile ? {x:W-68,y:26,r:78} : {x:W-112*k,y:H-412,r:126};
+  finalField = compute(1);
+  makeDots();
+  makeMarginalia();
+}
+
+/* KDE on a grid. Each mode only writes inside its own 3-sigma box, which
+   is what makes recomputing the whole field per frame cheap enough.
+   h is the bandwidth multiplier; weight falls as h^-1.85, near a true
+   KDE's h^-2 — any flatter and the opening state floods the column. */
+function compute(h){
+  var f=new Float32Array(GX*GY), damp=Math.pow(h,-1.85);
+  for (var i=0;i<modes.length;i++){
+    var m=modes[i], sx=m.sx*h, sy=m.sy*h, reach=3.1*Math.max(sx,sy);
+    var i0=Math.max(0,Math.floor((m.x-reach+PAD)/STEP)), i1=Math.min(GX-1,Math.ceil((m.x+reach+PAD)/STEP));
+    var j0=Math.max(0,Math.floor((m.y-reach+PAD)/STEP)), j1=Math.min(GY-1,Math.ceil((m.y+reach+PAD)/STEP));
+    var A=m.a*damp, isx=1/sx, isy=1/sy;
+    for (var j=j0;j<=j1;j++){
+      var dy=j*STEP-PAD-m.y, row=j*GX;
+      for (var ii=i0;ii<=i1;ii++){
+        var dx=ii*STEP-PAD-m.x;
+        var u=( dx*m.cos+dy*m.sin)*isx, v=(-dx*m.sin+dy*m.cos)*isy;
+        var d2=u*u+v*v;
+        if (d2<9.6) f[row+ii]+=A*Math.exp(-.5*d2);
+      }
+    }
+  }
+  return f;
+}
+function at(f,px,py){
+  var i=Math.round((px+PAD)/STEP), j=Math.round((py+PAD)/STEP);
+  i=Math.max(0,Math.min(GX-1,i)); j=Math.max(0,Math.min(GY-1,j));
+  return f[j*GX+i];
+}
+
+/* the points themselves, sampled from the same modes the density is
+   estimated over — this is what stops it reading as a topo texture */
+function makeDots(){
+  var rnd=mulberry(20261229); dots=[];
+  function gauss(){var u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();
+    return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*v)}
+  modes.forEach(function(m){
+    var n=Math.round(m.a*Math.sqrt(m.sx*m.sy)*(mobile?1.15:1.5));
+    for (var i=0;i<n;i++){
+      var u=gauss()*m.sx*.92, v=gauss()*m.sy*.92;
+      var px=m.x+u*m.cos-v*m.sin, py=m.y+u*m.sin+v*m.cos;
+      if (px<-6||py<-6||px>W+6||py>H+6) continue;
+      dots.push({x:px,y:py,r:.65+rnd()*.75,a:.20+rnd()*.30});
     }
   });
-  var pairs = mobile ? [[0,1],[1,2]] : centered ? [[0,1],[1,2],[3,4],[4,5]] : [[0,1],[1,2],[3,2],[4,0],[5,1]];
-  threads = pairs.map(function(p,i){return {a:p[0],b:p[1],bend:R(-.18,.18),ph:R(0,1),sp:R(.00018,.00032),n:i%2?2:1}});
-  qx = stageX + stageW*(mobile?.83:centered?.855:.80); qy = H*(mobile?.16:.37); vx=vy=0; marks={};
+  /* outliers in the open water, never behind the copy */
+  var rect=content.getBoundingClientRect(), placed=0, tries=0;
+  while (placed<(mobile?10:44) && tries++<3000){
+    var px=rnd()*W, py=rnd()*H;
+    if (px>rect.left-46 && px<rect.right+46 && py>rect.top-24 && py<rect.bottom+10) continue;
+    if (at(finalField,px,py)>.045) continue;
+    dots.push({x:px,y:py,r:.7+rnd()*.6,a:.22+rnd()*.22}); placed++;
+  }
+}
+
+/* contour labels sit ON their index line (found by searching the settled
+   field, not placed by eye and hoped for); soundings report the actual
+   density where they stand, in milliunits, the way a chart reports depth */
+function makeMarginalia(){
+  labels=[]; soundings=[];
+  var wants = mobile
+    ? [[.290,W-150,34]]
+    : [[.290,W-310,226],[.670,W-190,58],[.290,176,H-118],[.290,W-228,H-356]];
+  wants.forEach(function(w){
+    var best=null,bd=1e9;
+    for (var j=0;j<GY;j++) for (var i=0;i<GX;i++){
+      if (Math.abs(finalField[j*GX+i]-w[0])>.006) continue;
+      var px=i*STEP-PAD, py=j*STEP-PAD;
+      if (px<26||py<16||px>W-26||py>H-14) continue;
+      var d=(px-w[1])*(px-w[1])+(py-w[2])*(py-w[2]);
+      if (d<bd){bd=d;best=[px,py]}
+    }
+    if (best && bd<240*240) labels.push({x:best[0],y:best[1],t:w[0].toFixed(2).slice(1),v:w[0]});
+  });
+  if (mobile) return;   /* no room for soundings that are not behind copy */
+  /* Four soundings, in water that is actually doing something, each
+     printing the density the field really has where it stands (in
+     milliunits). Anywhere else the honest number is 0, and a chart does
+     not print those. */
+  [[W-262,470],[W-612,68],[362,H-118],[268,H-278]].forEach(function(a){
+    var v=at(finalField,a[0],a[1]);
+    if (v>.006&&v<.065) soundings.push({x:a[0],y:a[1],t:String(Math.round(v*1000))});
+  });
+}
+
+/* ---- marching squares ------------------------------------------------ */
+function contours(f,near){
+  var out=LEVELS.map(function(){return {main:new Path2D(),
+    hot:near?[new Path2D(),new Path2D(),new Path2D()]:null}});
+  var lo=LEVELS[0], hi=LEVELS[LEVELS.length-1];
+  for (var j=0;j<GY-1;j++){
+    var y0=j*STEP-PAD, y1=y0+STEP, r0=j*GX, r1=r0+GX;
+    for (var i=0;i<GX-1;i++){
+      var a=f[r0+i], b=f[r0+i+1], cc=f[r1+i+1], d=f[r1+i];
+      var mn=Math.min(a,b,cc,d), mx=Math.max(a,b,cc,d);
+      if (mx<lo||mn>hi) continue;
+      var x0=i*STEP-PAD, x1=x0+STEP, bucket=-1;
+      if (near){
+        var qdx=x0+STEP/2-query.x, qdy=y0+STEP/2-query.y;
+        var qd=Math.sqrt(qdx*qdx+qdy*qdy)/query.r;
+        bucket = qd<.58?0:qd<.82?1:qd<1?2:-1;
+      }
+      for (var L=0;L<LEVELS.length;L++){
+        var level=LEVELS[L];
+        if (level<mn||level>mx) continue;
+        var idx=(a>level?8:0)|(b>level?4:0)|(cc>level?2:0)|(d>level?1:0);
+        if (idx===0||idx===15) continue;
+        var e=[ [x0+STEP*(level-a)/(b-a),y0], [x1,y0+STEP*(level-b)/(cc-b)],
+                [x0+STEP*(level-d)/(cc-d),y1], [x0,y0+STEP*(level-a)/(d-a)] ];
+        var segs;
+        switch(idx){
+          case 1: case 14: segs=[[3,2]]; break;
+          case 2: case 13: segs=[[2,1]]; break;
+          case 3: case 12: segs=[[3,1]]; break;
+          case 4: case 11: segs=[[0,1]]; break;
+          case 6: case 9:  segs=[[0,2]]; break;
+          case 7: case 8:  segs=[[3,0]]; break;
+          case 5:  segs=((a+b+cc+d)/4>level)?[[3,0],[2,1]]:[[3,2],[0,1]]; break;
+          case 10: segs=((a+b+cc+d)/4>level)?[[3,2],[0,1]]:[[3,0],[2,1]]; break;
+          default: segs=[];
+        }
+        /* brass takes the basin, not the shoreline that happens to pass
+           through it, and it thins out with distance rather than ending
+           at a circle somebody could see */
+        var path = (bucket>=0 && L>=3) ? out[L].hot[bucket] : out[L].main;
+        for (var sg=0;sg<segs.length;sg++){
+          var P=e[segs[sg][0]], Q=e[segs[sg][1]];
+          path.moveTo(P[0],P[1]); path.lineTo(Q[0],Q[1]);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+var tint=document.createElement('canvas'), tintX=tint.getContext('2d');
+function wash(f){
+  tint.width=GX; tint.height=GY;
+  var img=tintX.createImageData(GX,GY), d=img.data;
+  for (var i=0;i<f.length;i++){
+    var a=0, v=f[i];
+    for (var b=0;b<BANDS.length;b++) if (v>BANDS[b][0]) a=BANDS[b][1];
+    if (!a) continue;
+    var o=i*4; d[o]=78; d[o+1]=104; d[o+2]=132; d[o+3]=a*255;
+  }
+  tintX.putImageData(img,0,0);
+  x.imageSmoothingEnabled=true;
+  /* half a cell of slack so the wash edge lands under its contour */
+  x.drawImage(tint,-PAD-STEP/2,-PAD-STEP/2,GX*STEP,GY*STEP);
+}
+
+function clamp01(v){return v<0?0:v>1?1:v}
+function ease(p){return 1-Math.pow(1-p,3)}
+
+function render(t){
+  x.clearRect(0,0,W,H);
+  /* bandwidth: 1.62 -> 1 over 5.2s. Wide enough at the start that only
+     the broadest shoreline exists, not so wide that the sea comes up over
+     the copy — the valley has to be a valley the whole way through. */
+  var p=clamp01(t/5200);
+  var h=1+.62*Math.pow(1-p,1.6);
+  var f = h>1.002 ? compute(h) : finalField;
+  wash(f);
+
+  var dotA=clamp01(t/900);
+  if (dotA>0) dots.forEach(function(d){
+    x.fillStyle='rgba('+DEEP+','+(d.a*dotA)+')';
+    x.beginPath(); x.arc(d.x,d.y,d.r,0,6.29); x.fill();
+  });
+
+  /* the one brass event */
+  var qp=clamp01((t-5600)/1100);            /* basin takes the brass */
+  var glow=ease(qp)*(1-.38*clamp01((t-7400)/1800));  /* then lets some go */
+
+  var all=contours(f,glow>.01);
+  LEVELS.forEach(function(level,i){
+    var paths=all[i];
+    var isIndex=!!INDEX[i], isCoast=i===0;
+    x.lineWidth = isIndex?1.15:isCoast?1.0:.72;
+    x.strokeStyle='rgba('+(isIndex||isCoast?DEEP:STEEL)+','+
+      (isIndex?.60:isCoast?.54:.36)+')';
+    x.stroke(paths.main);
+    if (paths.hot) paths.hot.forEach(function(hp,b){
+      x.strokeStyle='rgba('+(isIndex?DEEP:STEEL)+','+(isIndex?.60:.36)+')';
+      x.lineWidth=isIndex?1.15:.72; x.stroke(hp);
+      x.strokeStyle='rgba('+BRASS+','+(glow*[.96,.62,.30][b]*(isIndex?1:.85))+')';
+      x.lineWidth=isIndex?1.35:1.05; x.stroke(hp);
+    });
+  });
+
+  /* marginalia only once the chart has settled enough to be labelled */
+  var ma=clamp01((t-4000)/1400);
+  if (ma>0){
+    x.font='9px "Plex Mono",ui-monospace,monospace';
+    x.textAlign='center'; x.textBaseline='middle';
+    soundings.forEach(function(s){
+      x.fillStyle='rgba('+STEEL+','+(.52*ma)+')';
+      x.fillText(s.t,s.x,s.y);
+    });
+    labels.forEach(function(l){
+      var w=x.measureText(l.t).width, ba=0;
+      BANDS.forEach(function(bd){if (l.v>=bd[0]) ba=bd[1]});
+      /* the wash colour at this band, so the break in the line is a break
+         in the line only */
+      x.fillStyle='rgb('+Math.round(248+(78-248)*ba)+','+Math.round(247+(104-247)*ba)+
+        ','+Math.round(244+(132-244)*ba)+')';
+      x.globalAlpha=ma;
+      x.fillRect(l.x-w/2-4,l.y-6,w+8,12);
+      x.globalAlpha=1;
+      x.fillStyle='rgba('+DEEP+','+(.68*ma)+')';
+      x.fillText(l.t,l.x,l.y+.5);
+    });
+  }
+
+  if (qp>0){
+    var ring=clamp01((t-5600)/1500);
+    if (ring<1){  /* one ring, travelling out through the basin, once */
+      x.strokeStyle='rgba('+BRASS+','+(.55*(1-ring))+')'; x.lineWidth=1;
+      x.beginPath(); x.arc(query.x,query.y,6+ease(ring)*query.r*.92,0,6.29); x.stroke();
+    }
+    x.strokeStyle='rgba('+BRASS+','+(.62*ease(qp))+')'; x.lineWidth=.9;
+    x.beginPath(); x.arc(query.x,query.y,8.5,0,6.29); x.stroke();
+    x.fillStyle='rgba('+BRASS+','+(.98*ease(qp))+')';
+    x.beginPath(); x.arc(query.x,query.y,2.8,0,6.29); x.fill();
+  }
+  clearValley();
+}
+
+/* the valley, kept: at intermediate widths the masses would walk under
+   the copy, so the figure fades out as it reaches the column */
+function clearValley(){
+  if (W>1260) return;  /* wide enough that the valley is real */
+  var r=content.getBoundingClientRect();
+  var top=content.querySelector('h1').getBoundingClientRect().top;
+  x.save();
+  x.globalCompositeOperation='destination-out';
+  x.filter='blur(22px)';
+  x.fillStyle='rgba(0,0,0,.94)';
+  x.fillRect(r.left-14,top-16,r.width+28,r.bottom-top+8);
+  x.restore();
+}
+var lastDraw=-99;
+function frame(now){
+  if (start===null) start=now;
+  var t=now-start;
+  if (t<5600 && now-lastDraw<32){ requestAnimationFrame(frame); return; }
+  lastDraw=now;
+  render(t);
+  if (t<9800) requestAnimationFrame(frame);
+  else { render(12000); done=true; }   /* settled, and it stays settled */
 }
 
 function size(){
-  W = innerWidth; H = innerHeight;
-  var d = Math.min(2, devicePixelRatio||1);
-  c.width = W*d; c.height = H*d; x.setTransform(d,0,0,d,0,0);
-  var rect = content.getBoundingClientRect();
-  textRight = rect.right; textLeft = rect.left;
-  stageW = centered ? Math.min(W,1600) : W; stageX = (W-stageW)/2;
+  W=innerWidth; H=innerHeight; DPR=Math.min(2,devicePixelRatio||1);
+  c.width=W*DPR; c.height=H*DPR; x.setTransform(DPR,0,0,DPR,0,0);
   build();
+  if (reduced||done) render(12000);
 }
-/* figure dissolves before it reaches the text column */
-function fade(px){
-  if (centered && !mobile){
-    /* visible in either margin, dissolved across the column */
-    var out = px < (textLeft+textRight)/2 ? (textLeft+60-px)/220 : (px-(textRight-60))/220;
-    var v = Math.min(1, Math.max(0, out));
-    return .04 + .96*v*v*(3-2*v);
-  }
-  var lo = mobile ? W*.34 : textRight-210;
-  var hi = mobile ? W*.76 : textRight+150;
-  var u = Math.min(1, Math.max(0, (px-lo)/(hi-lo)));
-  return .05 + .95*u*u*(3-2*u);
-}
-function trajPoint(tr,u){
-  var r = tr.rad*Math.pow(1-u,tr.k);
-  var a = tr.a + tr.swirl*(1-Math.pow(1-u,2)) + Math.sin(u*4+tr.ph*6+t*.0002)*.05*(1-u);
-  var lag = Math.pow(1-u,1.6);           /* far ends trail like cloth */
-  return [qx+Math.cos(a)*r-vx*24*lag, qy+Math.sin(a)*r*.88-vy*24*lag];
-}
-
-function frame(now){
-  var dt = Math.min(34, now-last); last = now; t += dt;
-  var s = dt/16.7;
-  x.clearRect(0,0,W,H);
-
-  var gx = stageX + stageW*(mobile?.83:centered?.855:.80) + smooth(t*.00012,1.2)*(mobile?14:centered?24:38);
-  var gy = H*(mobile?.16:.38) + smooth(t*.00010,4.0)*(mobile?24:54);
-  if (mx>0){ var dx=mx-gx, dy=my-gy, dd=Math.hypot(dx,dy)||1,
-             m=Math.min(mobile?56:112, dd*.34); gx+=dx/dd*m; gy+=dy/dd*m; }
-  /* fixed point never clips an edge */
-  gx = Math.min(W-38, Math.max(38, gx));
-  gy = Math.min(H-38, Math.max(38, gy));
-  vx += (gx-qx)*.0015*s; vy += (gy-qy)*.0015*s;
-  vx *= Math.pow(.94,s);  vy *= Math.pow(.94,s);
-  qx += vx*s; qy += vy*s;
-  qx = Math.min(W-34, Math.max(34, qx));
-  qy = Math.min(H-34, Math.max(34, qy));
-
-  var C = clusters.map(function(cn){
-    return {x:cn.hx+smooth(t*.00008,cn.p)*16, y:cn.hy+smooth(t*.00007,cn.p*1.7)*13}});
-
-  threads.forEach(function(L){
-    var a=C[L.a], b=C[L.b]; if(!a||!b) return;
-    var cx=(a.x+b.x)/2-(b.y-a.y)*L.bend, cy=(a.y+b.y)/2+(b.x-a.x)*L.bend;
-    var hot = mx>0 && (Math.hypot(mx-a.x,my-a.y)<150 || Math.hypot(mx-b.x,my-b.y)<150);
-    x.strokeStyle = hot ? 'rgba('+ACC+',.38)' : 'rgba('+INK+','+(mobile?.34:.26)+')';
-    x.lineWidth = .8;
-    x.beginPath(); x.moveTo(a.x,a.y); x.quadraticCurveTo(cx,cy,b.x,b.y); x.stroke();
-    for (var i=0;i<L.n;i++){
-      var raw=(L.ph+i/L.n+t*L.sp)%1, u=raw*raw*(3-2*raw), v=1-u;
-      var px=v*v*a.x+2*v*u*cx+u*u*b.x, py=v*v*a.y+2*v*u*cy+u*u*b.y, sw=Math.sin(raw*3.1416);
-      x.fillStyle='rgba('+ACC+','+(sw*.62*fade(px))+')';
-      x.beginPath(); x.arc(px,py,.8+sw*1.4,0,6.29); x.fill();
-    }
-  });
-
-  pts.forEach(function(p){
-    var cn=C[p.ci];
-    p.x += (cn.x+p.ox+smooth(t*.00024,p.p)*5 - p.x)*.035*s;
-    p.y += (cn.y+p.oy+smooth(t*.00020,p.p*1.3)*5 - p.y)*.035*s;
-    x.fillStyle='rgba('+INK+','+(((mobile?.68:.58)+.16*Math.sin(t*.0009+p.p))*fade(p.x))+')';
-    x.beginPath(); x.arc(p.x,p.y,p.r*(.82+.32*Math.sin(t*.0011+p.p)),0,6.29); x.fill();
-  });
-
-  traj.forEach(function(tr){
-    x.lineWidth=1;
-    for (var i=0;i<56;i++){
-      var A=trajPoint(tr,i/56), B=trajPoint(tr,(i+1)/56);
-      var taper=Math.min(1,(i/56)*4);
-      x.strokeStyle='rgba('+(tr.acc?ACC:INK)+','+(tr.o*(tr.acc?1.35:1)*fade(A[0])*taper)+')';
-      x.beginPath(); x.moveTo(A[0],A[1]); x.lineTo(B[0],B[1]); x.stroke();
-    }
-    if (tr.dot){
-      var raw=(tr.ph+t*tr.sp)%1, u=1-Math.pow(1-raw,2.4), P=trajPoint(tr,u);
-      x.fillStyle='rgba('+ACC+','+(Math.sin(raw*3.1416)*.72*fade(P[0]))+')';
-      x.beginPath(); x.arc(P[0],P[1],1.7,0,6.29); x.fill();
-    }
-  });
-
-  /* nearest few, well separated, ringed quietly; marks fade, never pop */
-  var sorted = pts.slice().sort(function(a,b){
-    return Math.hypot(a.x-qx,a.y-qy)-Math.hypot(b.x-qx,b.y-qy)});
-  var chosen=[];
-  for (var i=0;i<sorted.length;i++){
-    var p=sorted[i];
-    if (chosen.length>=5 || Math.hypot(p.x-qx,p.y-qy)>270) break;
-    var clash=false;
-    for (var j=0;j<chosen.length;j++)
-      if (Math.hypot(chosen[j].x-p.x,chosen[j].y-p.y)<46){clash=true;break}
-    if (!clash) chosen.push(p);
-  }
-  var ids={}; chosen.forEach(function(p){ids[p.id]=1});
-  pts.forEach(function(p){
-    var m = marks[p.id]||0;
-    m += ((ids[p.id]?1:0)-m)*.02*s; marks[p.id]=m;
-    if (m<.02) return;
-    x.strokeStyle='rgba('+ACC+','+(.72*m*fade(p.x))+')'; x.lineWidth=.9;
-    x.beginPath(); x.arc(p.x,p.y,5.5,0,6.29); x.stroke();
-    x.fillStyle='rgba('+ACC+','+(.92*m*fade(p.x))+')';
-    x.beginPath(); x.arc(p.x,p.y,1.7,0,6.29); x.fill();
-  });
-
-  x.fillStyle='rgba('+ACC+',.97)';
-  x.beginPath(); x.arc(qx,qy,2.9+Math.sin(t*.0018)*.5,0,6.29); x.fill();
-  x.strokeStyle='rgba('+ACC+',.34)';
-  x.beginPath(); x.arc(qx,qy,10.5,0,6.29); x.stroke();
-
-  if (running && !reduced) requestAnimationFrame(frame);
-}
-
-addEventListener('pointermove',function(e){mx=e.clientX;my=e.clientY});
-addEventListener('pointerleave',function(){mx=my=-9999});
-addEventListener('resize',size);
+var hiddenAt=null;
 document.addEventListener('visibilitychange',function(){
-  if (document.hidden){ running=false; }
-  else if (!running && !reduced){ running=true; last=performance.now(); requestAnimationFrame(frame); }
+  if (document.hidden) hiddenAt=performance.now();
+  else if (hiddenAt!==null){ if (start!==null) start+=performance.now()-hiddenAt; hiddenAt=null; }
 });
+var rz; addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(size,140)});
+
 size();
-if (reduced){ t = 9000; frame(performance.now()); }   /* one settled still */
+if (reduced) render(12000);          /* the settled chart, brass and all */
 else requestAnimationFrame(frame);
+
 })();
 </script>
 </body>
