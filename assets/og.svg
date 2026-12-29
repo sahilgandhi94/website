@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<rect width="1200" height="630" fill="#F8F7F4"/>
+<g fill="none" stroke="#627C98" stroke-width="1.5" opacity=".55">
+<path d="M760 60 Q900 150 950 270"/><path d="M1120 40 Q1000 140 950 270"/><path d="M720 300 Q840 270 950 270"/>
+<path d="M790 560 Q880 420 950 270"/><path d="M1150 520 Q1040 400 950 270"/><path d="M1180 250 Q1060 250 950 270"/>
+<path d="M820 90 Q1050 60 1110 180"/><path d="M800 540 Q1000 580 1120 470"/></g>
+<g fill="#627C98"><circle cx="790" cy="70" r="4"/><circle cx="840" cy="45" r="3"/><circle cx="1100" cy="70" r="4"/><circle cx="1140" cy="150" r="3"/><circle cx="820" cy="540" r="4"/><circle cx="1080" cy="550" r="3"/><circle cx="760" cy="180" r="3"/><circle cx="1160" cy="380" r="3"/></g>
+<circle cx="950" cy="270" r="17" fill="none" stroke="#9E825E" stroke-width="2" opacity=".55"/>
+<circle cx="950" cy="270" r="6" fill="#9E825E"/>
+<text x="110" y="270" font-family="Georgia,'Times New Roman',serif" font-size="84" fill="#1C2A38">Sahil Gandhi</text>
+<text x="113" y="330" font-family="Georgia,serif" font-style="italic" font-size="27" fill="#1C2A38" opacity=".78">Staff engineer at Meta, in New York.</text>
+<text x="113" y="520" font-family="Menlo,monospace" font-size="15" fill="#1C2A38" opacity=".45">sahilgandhi.me</text>
+</svg>
